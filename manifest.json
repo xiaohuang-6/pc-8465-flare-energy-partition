@@ -1,0 +1,70 @@
+{
+  "files": {
+    "README.md": {
+      "bytes": 4586,
+      "sha256": "a0dbf4538358a62825a143cd5ff8aed4fedff43667edc7d66da84d5d1fd753c3"
+    },
+    "check_output.txt": {
+      "bytes": 2864,
+      "sha256": "11bd89010b2b25e76a502ec1a122ad33b3a82daca7e3f0baa9c2ba7df3d26b56"
+    },
+    "data/controls.json.gz": {
+      "bytes": 1326331,
+      "sha256": "ebb39004de990ecdbab0dd6d57fffecd62afe0f620ebea4f8bb5b3c37de0514e"
+    },
+    "data/manifest.json": {
+      "bytes": 2590,
+      "sha256": "b9490cac3070fb4989c29e4d2b8aa4852b924f101241413dca7f0360d708c96d"
+    },
+    "data/problem.json.gz": {
+      "bytes": 1928,
+      "sha256": "c545d6ef5ada9eb827ad444afc8da15099c9bea747acc822697347091bda02d7"
+    },
+    "data/results_0.json.gz": {
+      "bytes": 2343039,
+      "sha256": "230eb6c175e3b73277f90d30945174cb736d76defb1e2118b6f83ccf232acf28"
+    },
+    "data/results_1.json.gz": {
+      "bytes": 2318056,
+      "sha256": "528950794660eef1b0d1490a06e565412c584bb7b931ab325df3ae097997efcd"
+    },
+    "data/results_2.json.gz": {
+      "bytes": 2357026,
+      "sha256": "20e92b878726952912cf03b39e3f76199ab0e46a2c294b63db64924593b4f13a"
+    },
+    "data/results_3.json.gz": {
+      "bytes": 2321277,
+      "sha256": "b8cff8582facf5e09440638892c5bbfc0dea1feb328acbc10ac9a98beef07775"
+    },
+    "data/solve.cpp.gz": {
+      "bytes": 4604,
+      "sha256": "ef7a2512c6fe99dccee63bd32f7187d7dbd6409e2979b7ec973966a49618f2c0"
+    },
+    "data/solve_fixed.cpp.gz": {
+      "bytes": 11277,
+      "sha256": "93206129424b2f7ea4739abcf7e591219df892bf23dbac6430a6724dc8f5b854"
+    },
+    "log.md": {
+      "bytes": 2891,
+      "sha256": "669aa5962f179e9aa99c958b7fcd9d462483f5f5268651123b6a9ed3fb1c44a0"
+    },
+    "proof.md": {
+      "bytes": 30982,
+      "sha256": "0d519dd81e3ddee829869c89176bce3c3986aba362dab9272183f2d080c8b92b"
+    },
+    "summary.json": {
+      "bytes": 108583,
+      "sha256": "e566338666d064ff08ce2353d4a7e565f2ea73e1cea5338755aca20c00a6b53a"
+    },
+    "verify.py": {
+      "bytes": 20609,
+      "sha256": "4ab71e423edf44023dbfdb1a0ac6efa6736b7325c0d7a823253a93d5108a30d9"
+    },
+    "verify.sh": {
+      "bytes": 83,
+      "sha256": "57c2412af52103ea7ad6845bbc1d47012f76e9eb0743db43d94e420919deecc0"
+    }
+  },
+  "problem_id": "PC-008465",
+  "schema": "pc-repo-manifest-v1"
+}

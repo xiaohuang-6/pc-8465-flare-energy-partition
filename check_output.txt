@@ -1,0 +1,40 @@
+PC-008465 VERIFICATION: PASS
+data_files_gz=8 total_gz_bytes=10683538 total_raw_bytes=33695664
+solve_cpp_md5=09cf10e29988011193c770e57b33f8a9 raw_bytes=10803
+cases=512/512 failed=0 snapshots=16896 non_finite=0
+max_gauss=1.371419e-18 max_divB=4.089098e-18 max_etot_resid=1.019000e-10 max_random_resid=1.000000e-11
+max_dP=1.624329e-05 max_eb0_analytic_err=7.656393e-12 spec_sum=[1.728870,1.729486]
+controls_verified=54 max_work_err=7.488e-21 max_dgamma_split_err=7.488e-21 max_reg_sum_err=5.584e-18
+compat_c0_early=0.00e+00 compat_c0_end=1.46e-06 compat_c3_end=0.00e+00 compat_c4_early=0.00e+00 compat_c4_end=1.05e-07 compat_c7_end=0.00e+00
+lobe_y0_beta_Bx=0.136952 dx_over_lamDe_up=(7.22,16.14) eth_over_Thot_sheet=3.429 analytic_NR_tail0=0.000506
+archive_strata_summary:
+  c=0 g=0.00 tau=0.2 ppc16(dEb=-0.000508,dEt=13.7%,fe=0.5503) ppc32(dEb=-0.000475,dEt=7.2%,fe=0.6144) inf(fe=0.6936)
+  c=1 g=0.25 tau=0.2 ppc16(dEb=-0.000521,dEt=13.4%,fe=0.5262) ppc32(dEb=-0.000501,dEt=6.9%,fe=0.5914) inf(fe=0.6670)
+  c=2 g=0.75 tau=0.2 ppc16(dEb=-0.000243,dEt=27.5%,fe=0.3234) ppc32(dEb=-0.000244,dEt=13.4%,fe=0.4655) inf(fe=0.6221)
+  c=3 g=1.50 tau=0.2 ppc16(dEb=-0.000117,dEt=65.6%,fe=0.0162) ppc32(dEb=-0.000130,dEt=29.6%,fe=0.3350) inf(fe=0.6549)
+  c=4 g=0.00 tau=5.0 ppc16(dEb=-0.000415,dEt=29.4%,fe=0.5405) ppc32(dEb=-0.000416,dEt=15.1%,fe=0.3910) inf(fe=0.2080)
+  c=5 g=0.25 tau=5.0 ppc16(dEb=-0.000405,dEt=28.2%,fe=0.5388) ppc32(dEb=-0.000408,dEt=14.4%,fe=0.3848) inf(fe=0.1983)
+  c=6 g=0.75 tau=5.0 ppc16(dEb=-0.000232,dEt=39.1%,fe=0.8109) ppc32(dEb=-0.000232,dEt=19.5%,fe=0.5689) inf(fe=0.2467)
+  c=7 g=1.50 tau=5.0 ppc16(dEb=-0.000122,dEt=62.3%,fe=1.2213) ppc32(dEb=-0.000125,dEt=30.0%,fe=0.8427) inf(fe=0.3086)
+controls_1_over_ppc_extrap:
+  c0_fix_4pt: dEb=-0.000299 dKi=+0.000082 dKe=+0.000217 dEt=-0.000001 dKe/dK=0.7266
+  c4_fix_4pt: dEb=-0.000352 dKi=+0.000281 dKe=+0.000072 dEt=+0.000002 dKe/dK=0.2041
+  c3_fix_2pt: dEb=-0.000100 dKi=+0.000035 dKe=+0.000064 dEt=-0.000000 dKe/dK=0.6463
+  c7_fix_2pt: dEb=-0.000105 dKi=+0.000075 dKe=+0.000026 dEt=-0.000002 dKe/dK=0.2592
+  ly16_t02_2pt: dEb=-0.000566 dKi=+0.000192 dKe=+0.000373 dEt=-0.000001 dKe/dK=0.6606
+  ly16_t50_2pt: dEb=-0.000333 dKi=+0.000263 dKe=+0.000072 dEt=+0.000004 dKe/dK=0.2137
+tamper_tests=14/14
+  TAMPER bad_data_manifest_sha256: REJECTED
+  TAMPER shard_failed_nonzero: REJECTED
+  TAMPER truncated_run_complete_false: REJECTED
+  TAMPER nan_injected_Eb: REJECTED
+  TAMPER gauss_law_violation: REJECTED
+  TAMPER divB_violation: REJECTED
+  TAMPER etot_accounting_mismatch: REJECTED
+  TAMPER random_energy_mismatch: REJECTED
+  TAMPER spectrum_density_sum_drift: REJECTED
+  TAMPER summary_dEb_tamper: REJECTED
+  TAMPER summary_dKe_over_dK_tamper: REJECTED
+  TAMPER control_work_err_violation: REJECTED
+  TAMPER control_work_reg_sum_mismatch: REJECTED
+  TAMPER control_compat_c3_mismatch: REJECTED
