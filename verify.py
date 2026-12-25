@@ -12,12 +12,17 @@ Re-verifies:
      and O(1/ppc) drift ratios cross-checked against summary.json.
   5. All 54 patched/diagnostic control runs (exact midpoint Boris work <= 1e-20,
      par+perp split <= 1e-20, 5-region exact sum <= 1e-17, compat_c3/c7 exact match,
-     compat_c0/c4 early match, 4-pt ppc=16..128 convergence, Ly=16, c4 tail vanishing).
+     compat_c0/c4 early match, 4-pt ppc=16..128 convergence, Ly=16).
   6. Revision-1 consistency checks: fixed-rectangle region names (`outer_strip`, legacy `'sep'`),
      analytic initial-field separatrix height (`<= 0.830 d_i < 1.0 d_i`), exact 29-run g=0
      reconnection ranges and tau=5 electron ppc=16..128 rise, and exact t=100.00 dx=0.0625 vs
      dx=0.125 comparison.
-  7. 17/17 in-memory fail-closed tamper tests.
+  7. Revision-2 consistency checks: exact c=4 electron tail bins 40..43 values and
+     macroparticle count bounds in single-seed c4_fix (ppc=16..128), pert=0 controls
+     (h0_t50_fix_p32/p64), and 32-seed archive (ppc=16,32); verifies non-monotonicity and
+     unchanged bin 41..42 archive means within errors (ppc dependence unresolved by counting
+     statistics, while pert=0 shows reconnection is not required).
+  8. 18/18 in-memory fail-closed tamper tests.
 """
 
 import copy
@@ -296,11 +301,13 @@ def verify_controls(ctrl, shards, summary):
             fail(f"compat_c{cid} terminal chaotic drift too large: {end_err}")
         compat_max[cid] = (early_err, end_err)
 
-    # Check c4_fix_p128 high-energy electron tail vanishing relative to c4_fix_p16
+    # Verify c4_fix electron tail bins 40..42 are non-monotonic and sparse (see verify_revision2_checks)
     h16 = ctrl["c4_fix_p16"]["series"][-1]["species"][1]["spectrum"]
+    h32 = ctrl["c4_fix"]["series"][-1]["species"][1]["spectrum"]
+    h64 = ctrl["c4_fix_p64"]["series"][-1]["species"][1]["spectrum"]
     h128 = ctrl["c4_fix_p128"]["series"][-1]["species"][1]["spectrum"]
-    if not (h128[41] == 0.0 and h128[42] == 0.0 and h16[41] > 0.0 and h16[42] > 0.0):
-        fail("expected c4_fix_p128 electron tail bins 41..42 (E=0.0154, 0.0205) to vanish")
+    if not (h32[40] > h16[40] and h64[41] > h32[41] and h128[41] == 0.0 and h128[42] == 0.0):
+        fail("unexpected c4_fix electron tail bin 40..42 values")
 
     # Verify 4-pt 1/ppc->0 extrapolations match summary.json
     def ols_int(xs, ys):
@@ -437,6 +444,117 @@ def verify_revision1_checks(ctrl, summary):
     return {"sep_max": expected_seps, "exX_min": mn_ex, "exX_max": mx_ex, "up0_min": mn_up, "up0_max": mx_up, "c4_e_seq": c4_e_seq, "t100": t100}
 
 
+def verify_revision2_checks(shards, ctrl, summary):
+    ts = summary.get("c4_electron_tail_stats")
+    if not isinstance(ts, dict):
+        fail("missing summary c4_electron_tail_stats")
+    if ts.get("ppc_dependence_status") != "unresolved_by_counting_statistics":
+        fail(f"bad c4 tail ppc_dependence_status: {ts.get('ppc_dependence_status')}")
+    if ts.get("requires_reconnection") is not False:
+        fail("c4 tail requires_reconnection must be False (pert=0 controls populate tail)")
+
+    ky = 2.0 * math.pi / 8.0
+    n_min = 1.0 + 2.0 * (1.0 - math.tanh(1.0 / (ky * 0.65)) ** 2)
+    n_sh0_min = 1.0 + 2.0 * (1.0 - math.tanh(math.sin(ky * 1.6) / (ky * 0.65)) ** 2)
+    n_max = 3.0
+    if abs(ts["density_bounds_Ly8"]["n_min_global"] - n_min) > 1e-10:
+        fail("n_min_global mismatch")
+    if abs(ts["density_bounds_Ly8"]["n_min_sh0"] - n_sh0_min) > 1e-10:
+        fail("n_min_sh0 mismatch")
+    if ts["density_bounds_Ly8"]["n_max"] != n_max:
+        fail("n_max mismatch")
+
+    def count_bounds(w, lo_dens):
+        if w == 0.0:
+            return [0, 0]
+        return [math.ceil(w / n_max - 1e-9), math.floor(w / lo_dens + 1e-9)]
+
+    bins = (40, 41, 42, 43)
+    for b in bins:
+        bk = str(b)
+        bmeta = ts["bins"][bk]
+        if abs(bmeta["geom_center"] - 10.0 ** ((b + 0.5) / 8.0 - 7.0)) > 1e-10:
+            fail(f"bin {b} geom_center mismatch")
+
+    ctrl_runs = ("c4_fix_p16", "c4_fix", "c4_fix_p64", "c4_fix_p128", "h0_t50_fix_p32", "h0_t50_fix_p64")
+    for nm in ctrl_runs:
+        v = ctrl[nm]
+        mp = v["cfg"]["nx"] * v["cfg"]["ny"] * v["cfg"].get("nz", 1) * v["cfg"]["ppc"]
+        sp = v["series"][-1]["species"][1]
+        h, hu = sp["spectrum"], sp["spectrum_up0"]
+        rec = ts["controls"][nm]
+        for b in bins:
+            bk = str(b)
+            if hu[b] != 0.0:
+                fail(f"expected up0==0 in {nm} bin {b}, got {hu[b]}")
+            w = h[b] * mp
+            rb = rec["bins"][bk]
+            if abs(rb["h"] - h[b]) > 1e-12:
+                fail(f"c4 tail control {nm} bin {b} h mismatch")
+            if abs(rb["sum_w"] - w) > 1e-9:
+                fail(f"c4 tail control {nm} bin {b} sum_w mismatch")
+            if rb["count_sh0"] != count_bounds(w, n_sh0_min):
+                fail(f"c4 tail control {nm} bin {b} count_sh0 mismatch")
+            if rb["count_global"] != count_bounds(w, n_min):
+                fail(f"c4 tail control {nm} bin {b} count_global mismatch")
+
+    # Verify non-monotonicity in single-seed c4_fix and presence in pert=0 controls
+    b40_seq = [ts["controls"][n]["bins"]["40"]["h"] for n in ("c4_fix_p16", "c4_fix", "c4_fix_p64", "c4_fix_p128")]
+    b41_seq = [ts["controls"][n]["bins"]["41"]["h"] for n in ("c4_fix_p16", "c4_fix", "c4_fix_p64", "c4_fix_p128")]
+    if not (b40_seq[1] > b40_seq[0] and b41_seq[2] > b41_seq[1]):
+        fail(f"expected non-monotonic c4_fix bins 40/41, got b40={b40_seq}, b41={b41_seq}")
+    for nm in ("h0_t50_fix_p32", "h0_t50_fix_p64"):
+        if not (ts["controls"][nm]["bins"]["41"]["h"] > 0.0 and ts["controls"][nm]["bins"]["42"]["h"] > 0.0):
+            fail(f"expected nonzero bins 41..42 in pert=0 control {nm}")
+
+    # Verify 32-seed archive c=4 (ppc=16, 32)
+    m = 128 * 64
+    arch_means = {}
+    for ppc in (16, 32):
+        pk = str(ppc)
+        grp = [c for s in shards for c in s["cases"] if c["case"] == 4 and c["ppc"] == ppc]
+        if len(grp) != 32:
+            fail(f"expected 32 archive c=4 ppc={ppc} runs, got {len(grp)}")
+        mp = m * ppc
+        arec = ts["archive_c4_32seed"][pk]
+        arch_means[ppc] = {}
+        for b in bins:
+            bk = str(b)
+            vals = [c["series"][-1]["species"][1]["spectrum"][b] for c in grp]
+            mean = sum(vals) / 32.0
+            sd = math.sqrt(sum((x - mean) ** 2 for x in vals) / 31.0)
+            sem = sd / math.sqrt(32.0)
+            nz = sum(1 for x in vals if x > 0.0)
+            sum_w = sum(vals) * mp
+            lo = sum(0 if x == 0.0 else count_bounds(x * mp, n_min)[0] for x in vals)
+            hi = sum(0 if x == 0.0 else count_bounds(x * mp, n_min)[1] for x in vals)
+            rb = arec["bins"][bk]
+            if abs(rb["mean"] - mean) > 1e-12 or abs(rb["sem"] - sem) > 1e-12 or abs(rb["sd"] - sd) > 1e-12:
+                fail(f"archive c=4 ppc={ppc} bin {b} mean/sem/sd mismatch")
+            if rb["nonzero_seeds"] != nz or abs(rb["sum_w_32seeds"] - sum_w) > 1e-9:
+                fail(f"archive c=4 ppc={ppc} bin {b} nz/sum_w mismatch")
+            if rb["count_32seeds_per_seed_sum"] != [lo, hi]:
+                fail(f"archive c=4 ppc={ppc} bin {b} count_32seeds mismatch")
+            arch_means[ppc][b] = (mean, sem)
+
+    for b in (40, 41, 42):
+        bk = str(b)
+        m16, s16 = arch_means[16][b]
+        m32, s32 = arch_means[32][b]
+        diff = m16 - m32
+        se_diff = math.sqrt(s16 ** 2 + s32 ** 2)
+        z = diff / se_diff
+        drec = ts["archive_c4_ppc16_minus_ppc32"][bk]
+        if abs(drec["diff"] - diff) > 1e-12 or abs(drec["se_diff"] - se_diff) > 1e-12 or abs(drec["z_score"] - z) > 1e-9:
+            fail(f"archive c=4 diff/z mismatch for bin {b}")
+    if abs(ts["archive_c4_ppc16_minus_ppc32"]["41"]["z_score"]) >= 1.0:
+        fail("expected archive c=4 bin 41 to agree within 1 sigma between ppc=16 and 32")
+    if abs(ts["archive_c4_ppc16_minus_ppc32"]["42"]["z_score"]) >= 1.0:
+        fail("expected archive c=4 bin 42 to agree within 1 sigma between ppc=16 and 32")
+
+    return {"b40_seq": b40_seq, "b41_seq": b41_seq, "arch": ts["archive_c4_32seed"], "diff": ts["archive_c4_ppc16_minus_ppc32"]}
+
+
 def run_tamper_tests(dm, raw_blobs, gz_blobs, shards, ctrl, summary):
     def expect_reject(name, fn):
         try:
@@ -549,6 +667,12 @@ def run_tamper_tests(dm, raw_blobs, gz_blobs, shards, ctrl, summary):
         verify_revision1_checks(ctrl, sm)
     results.append(expect_reject("summary_t100_dx0625_tamper", t17))
 
+    def t18():
+        sm = copy.deepcopy(summary)
+        sm["c4_electron_tail_stats"]["ppc_dependence_status"] = "monotonically_vanishing_O_1_over_ppc"
+        verify_revision2_checks(shards, ctrl, sm)
+    results.append(expect_reject("summary_c4_tail_status_tamper", t18))
+
     return results
 
 
@@ -568,6 +692,7 @@ def main():
     arch_info = verify_archive(shards, summary)
     ctrl_info = verify_controls(ctrl, shards, summary)
     rev1_info = verify_revision1_checks(ctrl, summary)
+    rev2_info = verify_revision2_checks(shards, ctrl, summary)
 
     t02 = analytic_tail0_nr(0.2)
     t50 = analytic_tail0_nr(5.0)
@@ -642,6 +767,18 @@ def main():
         f"vs dx0125_p64:fe={tr['c4_fix_p64']['dKe_over_dK']:.4f},dEt={100*tr['c4_fix_p64']['dEtot_over_abs_dEb']:.2f}% "
         f"vs dx0125_p16:fe={tr['c4_fix_p16']['dKe_over_dK']:.4f},dEt={100*tr['c4_fix_p16']['dEtot_over_abs_dEb']:.2f}% "
         f"dEt_rat={rr['tau50_same_ppc16_dEtot']:.2f}x/{rr['tau50_same_NA4096_dEtot']:.2f}x)"
+    )
+    a16 = rev2_info["arch"]["16"]["bins"]
+    a32 = rev2_info["arch"]["32"]["bins"]
+    dd = rev2_info["diff"]
+    print(
+        f"c4_tail_rev2: status=unresolved_by_counting_statistics requires_reconnection=false "
+        f"c4_fix_b40={[round(x, 8) for x in rev2_info['b40_seq']]} "
+        f"c4_fix_b41={[round(x, 8) for x in rev2_info['b41_seq']]} "
+        f"arch_b41=({a16['41']['mean']:.3e}+/-{a16['41']['sem']:.2e}:{a16['41']['count_32seeds_per_seed_sum']},"
+        f"{a32['41']['mean']:.3e}+/-{a32['41']['sem']:.2e}:{a32['41']['count_32seeds_per_seed_sum']},z={dd['41']['z_score']:+.2f}) "
+        f"arch_b42=({a16['42']['mean']:.3e}+/-{a16['42']['sem']:.2e}:{a16['42']['count_32seeds_per_seed_sum']},"
+        f"{a32['42']['mean']:.3e}+/-{a32['42']['sem']:.2e}:{a32['42']['count_32seeds_per_seed_sum']},z={dd['42']['z_score']:+.2f})"
     )
     print(f"tamper_tests={len(tamper_lines)}/{len(tamper_lines)}")
     for line in tamper_lines:

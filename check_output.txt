@@ -3,7 +3,7 @@ data_files_gz=8 total_gz_bytes=10683538 total_raw_bytes=33695664
 solve_cpp_md5=09cf10e29988011193c770e57b33f8a9 raw_bytes=10803
 cases=512/512 failed=0 snapshots=16896 non_finite=0
 max_gauss=1.371419e-18 max_divB=4.089098e-18 max_etot_resid=1.019000e-10 max_random_resid=1.000000e-11
-max_dP=1.624329e-05 max_eb0_analytic_err=7.656393e-12 spec_sum=[1.728870,1.729486]
+max_dP=1.624329e-05 max_eb0_analytic_err=7.656389e-12 spec_sum=[1.728870,1.729486]
 controls_verified=54 max_work_err=7.488e-21 max_dgamma_split_err=7.488e-21 max_reg_sum_err=5.584e-18
 compat_c0_early=0.00e+00 compat_c0_end=1.46e-06 compat_c3_end=0.00e+00 compat_c4_early=0.00e+00 compat_c4_end=1.05e-07 compat_c7_end=0.00e+00
 lobe_y0_beta_Bx=0.136952 dx_over_lamDe_up=(7.22,16.14) eth_over_Thot_sheet=3.429 analytic_NR_tail0=0.000506
@@ -26,7 +26,8 @@ controls_1_over_ppc_extrap_fixed_dx0125:
 regions_fixed_rect=diff_X,island_O,exhaust,outer_strip,upstream max_init_sep_dy=(orig:0.830,fix:0.770,ly16:0.796,lx32:0.532)
 g0_rec_29: exX_sp=[17.0%(lx32_t02_p32:e),116.8%(lx32_t50_p32:i)] dK_up0=[-4.46%(c4_fix_p128),+12.68%(mi100_t02_p32)] c4_e_exX_ppc16..128=[53.7, 58.5, 64.7, 71.7]
 t100_grid_cmp: t02(dx0625_p16:fe=0.4851,dEt=3.10% vs dx0125_p64:fe=0.6331,dEt=4.43% vs dx0125_p16:fe=0.4874,dEt=16.34% dEt_rat=5.29x/1.28x) t50(dx0625_p16:fe=0.4572,dEt=6.93% vs dx0125_p64:fe=0.2877,dEt=7.10% vs dx0125_p16:fe=0.5232,dEt=28.02% dEt_rat=3.81x/0.98x)
-tamper_tests=17/17
+c4_tail_rev2: status=unresolved_by_counting_statistics requires_reconnection=false c4_fix_b40=[2.269e-05, 3.975e-05, 1.59e-05, 2.67e-06] c4_fix_b41=[3.526e-05, 0, 5.71e-06, 0] arch_b41=(1.041e-05+/-3.24e-06:[17, 32],9.702e-06+/-1.82e-06:[29, 63],z=+0.19) arch_b42=(2.534e-06+/-1.21e-06:[4, 8],2.260e-06+/-7.72e-07:[7, 13],z=+0.19)
+tamper_tests=18/18
   TAMPER bad_data_manifest_sha256: REJECTED
   TAMPER shard_failed_nonzero: REJECTED
   TAMPER truncated_run_complete_false: REJECTED
@@ -44,3 +45,4 @@ tamper_tests=17/17
   TAMPER summary_sep_height_tamper: REJECTED
   TAMPER summary_g0_exX_range_tamper: REJECTED
   TAMPER summary_t100_dx0625_tamper: REJECTED
+  TAMPER summary_c4_tail_status_tamper: REJECTED

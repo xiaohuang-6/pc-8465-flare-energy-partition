@@ -104,6 +104,533 @@
       "jet_e_ratio_16_32": 1.361507246346979
     }
   ],
+  "c4_electron_tail_stats": {
+    "archive_c4_32seed": {
+      "16": {
+        "bins": {
+          "40": {
+            "count_32seeds_per_seed_sum": [
+              72,
+              149
+            ],
+            "max": 0.00013175109,
+            "mean": 4.48039550625e-05,
+            "nonzero_seeds": 28,
+            "sd": 3.1051317513874355e-05,
+            "sem": 5.489149294709291e-06,
+            "sum_w_32seeds": 187.921407934464
+          },
+          "41": {
+            "count_32seeds_per_seed_sum": [
+              17,
+              32
+            ],
+            "max": 7.5470906e-05,
+            "mean": 1.041078271875e-05,
+            "nonzero_seeds": 11,
+            "sd": 1.835611836394261e-05,
+            "sem": 3.2449339428516833e-06,
+            "sum_w_32seeds": 43.665987600384
+          },
+          "42": {
+            "count_32seeds_per_seed_sum": [
+              4,
+              8
+            ],
+            "max": 2.2883039e-05,
+            "mean": 2.5343298125e-06,
+            "nonzero_seeds": 4,
+            "sd": 6.847396714188363e-06,
+            "sem": 1.2104601625192687e-06,
+            "sum_w_32seeds": 10.629749669888
+          },
+          "43": {
+            "count_32seeds_per_seed_sum": [
+              0,
+              0
+            ],
+            "max": 0,
+            "mean": 0.0,
+            "nonzero_seeds": 0,
+            "sd": 0.0,
+            "sem": 0.0,
+            "sum_w_32seeds": 0
+          }
+        },
+        "m": 8192,
+        "m_times_ppc": 131072,
+        "n_seeds": 32
+      },
+      "32": {
+        "bins": {
+          "40": {
+            "count_32seeds_per_seed_sum": [
+              80,
+              173
+            ],
+            "max": 6.1686317e-05,
+            "mean": 2.5865671590625e-05,
+            "nonzero_seeds": 29,
+            "sd": 1.7105226335753203e-05,
+            "sem": 3.023805383935452e-06,
+            "sum_w_32seeds": 216.9769796304896
+          },
+          "41": {
+            "count_32seeds_per_seed_sum": [
+              29,
+              63
+            ],
+            "max": 3.1875861e-05,
+            "mean": 9.70176931875e-06,
+            "nonzero_seeds": 18,
+            "sd": 1.0303001834179175e-05,
+            "sem": 1.821330615881383e-06,
+            "sum_w_32seeds": 81.3843397214208
+          },
+          "42": {
+            "count_32seeds_per_seed_sum": [
+              7,
+              13
+            ],
+            "max": 1.1387671e-05,
+            "mean": 2.259601603125e-06,
+            "nonzero_seeds": 7,
+            "sd": 4.364849083732822e-06,
+            "sem": 7.716035964908417e-07,
+            "sum_w_32seeds": 18.9549120847872
+          },
+          "43": {
+            "count_32seeds_per_seed_sum": [
+              1,
+              2
+            ],
+            "max": 1.1432086e-05,
+            "mean": 3.572526875e-07,
+            "nonzero_seeds": 1,
+            "sd": 2.0209263834269483e-06,
+            "sem": 3.5725268749999995e-07,
+            "sum_w_32seeds": 2.996852752384
+          }
+        },
+        "m": 8192,
+        "m_times_ppc": 262144,
+        "n_seeds": 32
+      }
+    },
+    "archive_c4_ppc16_minus_ppc32": {
+      "40": {
+        "diff": 1.8938283471875002e-05,
+        "se_diff": 6.2669098429389055e-06,
+        "z_score": 3.0219492455621126
+      },
+      "41": {
+        "diff": 7.090133999999998e-07,
+        "se_diff": 3.72113443801992e-06,
+        "z_score": 0.19053689454371825
+      },
+      "42": {
+        "diff": 2.7472820937499995e-07,
+        "se_diff": 1.4354741081481672e-06,
+        "z_score": 0.19138499804041256
+      }
+    },
+    "bins": {
+      "40": {
+        "e_max": 0.01333521432163324,
+        "e_min": 0.01,
+        "geom_center": 0.011547819846894581
+      },
+      "41": {
+        "e_max": 0.01778279410038923,
+        "e_min": 0.01333521432163324,
+        "geom_center": 0.01539926526059492
+      },
+      "42": {
+        "e_max": 0.023713737056616554,
+        "e_min": 0.01778279410038923,
+        "geom_center": 0.02053525026457146
+      },
+      "43": {
+        "e_max": 0.03162277660168379,
+        "e_min": 0.023713737056616554,
+        "geom_center": 0.027384196342643614
+      }
+    },
+    "controls": {
+      "c4_fix": {
+        "bins": {
+          "40": {
+            "count_global": [
+              4,
+              9
+            ],
+            "count_sh0": [
+              4,
+              8
+            ],
+            "h": 3.97459903e-05,
+            "h_up0": 0,
+            "sum_w": 10.4191728812032
+          },
+          "41": {
+            "count_global": [
+              0,
+              0
+            ],
+            "count_sh0": [
+              0,
+              0
+            ],
+            "h": 0,
+            "h_up0": 0,
+            "sum_w": 0
+          },
+          "42": {
+            "count_global": [
+              1,
+              2
+            ],
+            "count_sh0": [
+              1,
+              2
+            ],
+            "h": 1.14387964e-05,
+            "h_up0": 0,
+            "sum_w": 2.9986118434816
+          },
+          "43": {
+            "count_global": [
+              0,
+              0
+            ],
+            "count_sh0": [
+              0,
+              0
+            ],
+            "h": 0,
+            "h_up0": 0,
+            "sum_w": 0
+          }
+        },
+        "m": 8192,
+        "m_times_ppc": 262144,
+        "pert": 0.08,
+        "ppc": 32
+      },
+      "c4_fix_p128": {
+        "bins": {
+          "40": {
+            "count_global": [
+              1,
+              2
+            ],
+            "count_sh0": [
+              1,
+              2
+            ],
+            "h": 2.67083885e-06,
+            "h_up0": 0,
+            "sum_w": 2.8005775179776
+          },
+          "41": {
+            "count_global": [
+              0,
+              0
+            ],
+            "count_sh0": [
+              0,
+              0
+            ],
+            "h": 0,
+            "h_up0": 0,
+            "sum_w": 0
+          },
+          "42": {
+            "count_global": [
+              0,
+              0
+            ],
+            "count_sh0": [
+              0,
+              0
+            ],
+            "h": 0,
+            "h_up0": 0,
+            "sum_w": 0
+          },
+          "43": {
+            "count_global": [
+              0,
+              0
+            ],
+            "count_sh0": [
+              0,
+              0
+            ],
+            "h": 0,
+            "h_up0": 0,
+            "sum_w": 0
+          }
+        },
+        "m": 8192,
+        "m_times_ppc": 1048576,
+        "pert": 0.08,
+        "ppc": 128
+      },
+      "c4_fix_p16": {
+        "bins": {
+          "40": {
+            "count_global": [
+              1,
+              2
+            ],
+            "count_sh0": [
+              1,
+              2
+            ],
+            "h": 2.26930845e-05,
+            "h_up0": 0,
+            "sum_w": 2.974427971584
+          },
+          "41": {
+            "count_global": [
+              2,
+              4
+            ],
+            "count_sh0": [
+              2,
+              3
+            ],
+            "h": 3.52607271e-05,
+            "h_up0": 0,
+            "sum_w": 4.6216940224512
+          },
+          "42": {
+            "count_global": [
+              1,
+              1
+            ],
+            "count_sh0": [
+              1,
+              1
+            ],
+            "h": 1.72389562e-05,
+            "h_up0": 0,
+            "sum_w": 2.2595444670464
+          },
+          "43": {
+            "count_global": [
+              0,
+              0
+            ],
+            "count_sh0": [
+              0,
+              0
+            ],
+            "h": 0,
+            "h_up0": 0,
+            "sum_w": 0
+          }
+        },
+        "m": 8192,
+        "m_times_ppc": 131072,
+        "pert": 0.08,
+        "ppc": 16
+      },
+      "c4_fix_p64": {
+        "bins": {
+          "40": {
+            "count_global": [
+              3,
+              7
+            ],
+            "count_sh0": [
+              3,
+              7
+            ],
+            "h": 1.58997857e-05,
+            "h_up0": 0,
+            "sum_w": 8.3360668450816
+          },
+          "41": {
+            "count_global": [
+              1,
+              2
+            ],
+            "count_sh0": [
+              1,
+              2
+            ],
+            "h": 5.7116309e-06,
+            "h_up0": 0,
+            "sum_w": 2.9945395412992
+          },
+          "42": {
+            "count_global": [
+              0,
+              0
+            ],
+            "count_sh0": [
+              0,
+              0
+            ],
+            "h": 0,
+            "h_up0": 0,
+            "sum_w": 0
+          },
+          "43": {
+            "count_global": [
+              0,
+              0
+            ],
+            "count_sh0": [
+              0,
+              0
+            ],
+            "h": 0,
+            "h_up0": 0,
+            "sum_w": 0
+          }
+        },
+        "m": 8192,
+        "m_times_ppc": 524288,
+        "pert": 0.08,
+        "ppc": 64
+      },
+      "h0_t50_fix_p32": {
+        "bins": {
+          "40": {
+            "count_global": [
+              0,
+              0
+            ],
+            "count_sh0": [
+              0,
+              0
+            ],
+            "h": 0,
+            "h_up0": 0,
+            "sum_w": 0
+          },
+          "41": {
+            "count_global": [
+              2,
+              5
+            ],
+            "count_sh0": [
+              2,
+              4
+            ],
+            "h": 2.22472322e-05,
+            "h_up0": 0,
+            "sum_w": 5.8319784378368
+          },
+          "42": {
+            "count_global": [
+              1,
+              2
+            ],
+            "count_sh0": [
+              1,
+              2
+            ],
+            "h": 1.12700114e-05,
+            "h_up0": 0,
+            "sum_w": 2.9543658684416
+          },
+          "43": {
+            "count_global": [
+              1,
+              2
+            ],
+            "count_sh0": [
+              1,
+              2
+            ],
+            "h": 1.00325769e-05,
+            "h_up0": 0,
+            "sum_w": 2.6299798388736
+          }
+        },
+        "m": 8192,
+        "m_times_ppc": 262144,
+        "pert": 0,
+        "ppc": 32
+      },
+      "h0_t50_fix_p64": {
+        "bins": {
+          "40": {
+            "count_global": [
+              2,
+              4
+            ],
+            "count_sh0": [
+              2,
+              4
+            ],
+            "h": 1.08961685e-05,
+            "h_up0": 0,
+            "sum_w": 5.712730390528
+          },
+          "41": {
+            "count_global": [
+              2,
+              4
+            ],
+            "count_sh0": [
+              2,
+              4
+            ],
+            "h": 9.52782123e-06,
+            "h_up0": 0,
+            "sum_w": 4.99532233703424
+          },
+          "42": {
+            "count_global": [
+              1,
+              2
+            ],
+            "count_sh0": [
+              1,
+              2
+            ],
+            "h": 5.72201119e-06,
+            "h_up0": 0,
+            "sum_w": 2.99998180278272
+          },
+          "43": {
+            "count_global": [
+              0,
+              0
+            ],
+            "count_sh0": [
+              0,
+              0
+            ],
+            "h": 0,
+            "h_up0": 0,
+            "sum_w": 0
+          }
+        },
+        "m": 8192,
+        "m_times_ppc": 524288,
+        "pert": 0,
+        "ppc": 64
+      }
+    },
+    "density_bounds_Ly8": {
+      "n_max": 3.0,
+      "n_min_global": 1.152956242333459,
+      "n_min_sh0": 1.183767211758336
+    },
+    "note": "Revision 2: retracted claim that the c=4 electron tail shrinks monotonically with ppc, vanishes at ppc=128, and is proven to be an O(1/ppc) artifact. Single-seed c4_fix bins 40 and 41 are non-monotonic and bins 41-42 contain 0-3 sh0 (0-4 global) macroparticles; 32-seed archive bins 41-42 are unchanged within errors between ppc=16 and 32. ppc dependence is unresolved by counting statistics. pert=0 controls (h0_t50_fix_p32, h0_t50_fix_p64) populate bins 41-42 (and 43 at ppc=32), showing the tail does not require reconnection.",
+    "ppc_dependence_status": "unresolved_by_counting_statistics",
+    "reconnection_not_required_evidence": [
+      "h0_t50_fix_p32",
+      "h0_t50_fix_p64"
+    ],
+    "requires_reconnection": false
+  },
   "controls": {
     "c0_e1": {
       "By_m_end": [
