@@ -14,7 +14,7 @@ The archived solver `data/solve.cpp.gz` (`10,803` bytes raw, `md5 = 09cf10e29988
 - `PC-3172` (`#7366`, `!wave` low-`beta` `Lx`-scaling branch), and
 - `PC-4850` (`#7368`, `!wave` guide-field/`beta` scan branch).
 
-`PC-008465` exercises line 108 of the `!wave` branch (`nx = 128`, `ny = 64`, `nz = 1`, `dx = 0.125`, `dt = 0.04`, `B0 = 0.12`, `ratio = m_i/m_e = 25`, `delta = 0.65`, `ns = 2`, `pert = 0.08`, `beta = 0.05`, `guide in {0, 0.25, 0.75, 1.50}`, `tau = T_i/T_e in {0.2, 5.0}`). Because `wave = false`, the `wave = true` initialization defects patched in `PC-755`/`PC-4227` (missing `J = curl(delta B)` on transverse Alfvén modes and `div E = 0` stripping `E_y = -v_z B0`) do not fire here. Instead, this audit documents **all `!wave` defects that govern `PC-8465`**, reuses the `!wave` fixes from `PC-3172`/`PC-4850`, and adds **`PC-8465`-specific relativistic equilibrium fixes** (exact Gamma-mixture 3D Maxwell-Jüttner + rejection-free Zenitani 2015 drifting boost), a **5-region mutually exclusive and exhaustive exact Boris work decomposition** (+ inner EDR subset), and **lobe-origin vs sheet-origin particle tagging**.
+`PC-008465` exercises line 108 of the `!wave` branch (`nx = 128`, `ny = 64`, `nz = 1`, `dx = 0.125`, `dt = 0.04`, `B0 = 0.12`, `ratio = m_i/m_e = 25`, `delta = 0.65`, `ns = 2`, `pert = 0.08`, `beta = 0.05`, `guide in {0, 0.25, 0.75, 1.50}`, `tau = T_i/T_e in {0.2, 5.0}`). Because `wave = false`, the `wave = true` initialization defects patched in `PC-755`/`PC-4227` (missing `J = curl(delta B)` on transverse Alfvén modes and `div E = 0` stripping `E_y = -v_z B0`) do not fire here. Instead, this audit documents **all `!wave` defects that govern `PC-8465`**, reuses the `!wave` fixes from `PC-3172`/`PC-4850`, and adds **`PC-8465`-specific relativistic equilibrium fixes** (exact Gamma-mixture 3D Maxwell-Jüttner + rejection-free Zenitani 2015 drifting boost), a **5-region fixed-rectangle mutually exclusive and exhaustive exact Boris work decomposition** (+ inner EDR subset; Section 5), and **lobe-origin vs sheet-origin particle tagging**.
 
 ---
 
@@ -94,7 +94,7 @@ Each stratum averages 32 complete realizations (`t_end = 133.32`).
 | `c` | `g` | `tau` | `ppc` | `dEb` | `dKi` | `dKe` | `dEtot` (`%|dEb|`) | `dKe/dK` | `dFlux` | `int(JdotE_e)` (`×dKe`) | `jet_e` | `dTail_i` / `dTail_e` |
 |---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | 0 | 0.00 | 0.2 | 16 | -0.000508 | +0.000245 | +0.000300 | +0.000070 (13.7%) | 0.5503 | +0.02183 | -0.001618 (-5.40×) | 0.1478 | +0.000000 / +0.000216 |
-| 0 | 0.00 | 0.2 | 32 | -0.000475 | +0.000190 | +0.000303 | +0.000034 (7.3%) | 0.6144 | +0.02076 | -0.000729 (-2.41×) | 0.1088 | +0.000000 / +0.000217 |
+| 0 | 0.00 | 0.2 | 32 | -0.000475 | +0.000190 | +0.000303 | +0.000034 (7.2%) | 0.6144 | +0.02076 | -0.000729 (-2.41×) | 0.1088 | +0.000000 / +0.000217 |
 | 1 | 0.25 | 0.2 | 16 | -0.000521 | +0.000264 | +0.000293 | +0.000070 (13.4%) | 0.5262 | +0.02301 | -0.001628 (-5.55×) | 0.1532 | +0.000000 / +0.000203 |
 | 1 | 0.25 | 0.2 | 32 | -0.000501 | +0.000212 | +0.000307 | +0.000034 (6.9%) | 0.5914 | +0.02105 | -0.000697 (-2.27×) | 0.1095 | +0.000000 / +0.000210 |
 | 2 | 0.75 | 0.2 | 16 | -0.000243 | +0.000181 | +0.000086 | +0.000067 (27.5%) | 0.3234 | +0.01597 | -0.002464 (-28.53×) | 0.1452 | +0.000000 / +0.000051 |
@@ -110,7 +110,8 @@ Each stratum averages 32 complete realizations (`t_end = 133.32`).
 | 7 | 1.50 | 5.0 | 16 | -0.000122 | -0.000039 | +0.000217 | +0.000076 (62.3%) | **1.2213** | +0.00631 | -0.000670 (-3.08×) | 0.0889 | -0.000055 / +0.000000 |
 | 7 | 1.50 | 5.0 | 32 | -0.000125 | +0.000024 | +0.000128 | +0.000038 (30.0%) | **0.8427** | +0.00567 | -0.000351 (-2.74×) | 0.0653 | -0.000011 / +0.000000 |
 
-### Archive `1/ppc -> 0` Linear Extrapolation (`2*X_32 - X_16`)
+### Archive `1/ppc -> 0` Linear Extrapolation at Fixed `dx = 0.125` (`2*X_32 - X_16`)
+These are linear `1/ppc -> 0` extrapolations at fixed grid spacing `dx = 0.125` (`dt = 0.04`), not grid-and-`ppc`-converged values (see Section 5 for the `dx = 0.0625` comparison).
 - `tau = 0.2`: `dKe/dK_inf` = **`0.6936`** (`g=0`), **`0.6670`** (`g=0.25`), **`0.6221`** (`g=0.75`), **`0.6549`** (`g=1.50`); `dEtot_inf in [-1e-6, 0]`; `dEtot(16/32) = 1.994–2.041`; `jet_e(16/32) = 1.359–1.400`.
 - `tau = 5.0`: `dKe/dK_inf` = **`0.2080`** (`g=0`), **`0.1983`** (`g=0.25`), **`0.2467`** (`g=0.75`), **`0.3086`** (`g=1.50`); `dEtot_inf in [-1e-6, +4e-6]`; `dEtot(16/32) = 1.938–2.026`; `jet_e(16/32) = 1.291–1.362`.
 
@@ -135,7 +136,9 @@ Each stratum averages 32 complete realizations (`t_end = 133.32`).
 - `compat_c0` (`g=0.0, tau=0.2`) and `compat_c4` (`g=0.0, tau=5.0`): **`0.00e+00`** at `snap = 0, 1, 10`, with tiny late-time chaotic Lyapunov drift at `snap = 32` (`|dEb| = 1.46e-6` and `1.05e-7`, `|dKi| = 8.79e-7` and `1.20e-7`).
 - Across **all 54 runs**: `max_work_err = 7.488e-21`, `max_dgamma_split_err = 7.488e-21`, `max_reg_sum_err = 5.584e-18`.
 
-### 4-Point `ppc = 16 -> 32 -> 64 -> 128` Convergence (`all fix = 1`)
+### `ppc = 16 -> 32 -> 64 -> 128` Scan and Fixed-`dx = 0.125` Extrapolation (`all fix = 1`)
+
+All `-> ∞` rows below are **linear `1/ppc -> 0` extrapolations at fixed grid spacing `dx = 0.125` (`dt = 0.04`)**, not grid-and-`ppc`-converged values, because no `ppc` scan was executed at `dx = 0.0625`.
 
 | Run | `ppc` | `dEb` | `dKi` | `dKe` | `dEtot` (`%|dEb|`) | `dKe/dK` | `work_epar_i` | `work_epar_e` | `dFlux` |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -143,20 +146,20 @@ Each stratum averages 32 complete realizations (`t_end = 133.32`).
 | `c0_fix` | 32 | -0.000339 | +0.000140 | +0.000216 | +0.000034 (10.1%) | 0.6073 | +0.000046 | -0.000044 | +0.01881 |
 | `c0_fix_p64` | 64 | -0.000326 | +0.000114 | +0.000219 | +0.000016 (4.9%) | 0.6580 | +0.000036 | -0.000022 | +0.01785 |
 | `c0_fix_p128` | 128 | -0.000305 | +0.000095 | +0.000213 | +0.000008 (2.6%) | **0.6917** | +0.000028 | -0.000012 | +0.01553 |
-| **`c0_fix -> ∞`** | ∞ | **-0.000299** | **+0.000082** | **+0.000217** | **-0.000001** | **0.7266** | +0.000023 | -0.000007 | — |
+| **`c0_fix -> ∞` (`dx=0.125`)** | ∞ | **-0.000299** | **+0.000082** | **+0.000217** | **-0.000001** | **0.7266** | +0.000023 | -0.000007 | — |
 | `c4_fix_p16` | 16 | -0.000349 | +0.000184 | +0.000261 | +0.000119 (34.1%) | 0.5862 | -0.000033 | +0.000098 | +0.01008 |
 | `c4_fix` | 32 | -0.000352 | +0.000231 | +0.000170 | +0.000060 (17.1%) | 0.4250 | -0.000013 | +0.000053 | +0.00966 |
 | `c4_fix_p64` | 64 | -0.000345 | +0.000252 | +0.000118 | +0.000032 (9.2%) | 0.3181 | -0.000003 | +0.000026 | +0.00947 |
 | `c4_fix_p128` | 128 | -0.000356 | +0.000273 | +0.000096 | +0.000016 (4.4%) | **0.2593** | +0.000004 | +0.000013 | +0.00990 |
-| **`c4_fix -> ∞`** | ∞ | **-0.000352** | **+0.000281** | **+0.000072** | **+0.000002** | **0.2041** | +0.000008 | +0.000002 | — |
+| **`c4_fix -> ∞` (`dx=0.125`)** | ∞ | **-0.000352** | **+0.000281** | **+0.000072** | **+0.000002** | **0.2041** | +0.000008 | +0.000002 | — |
 | `c3_fix` | 32 | -0.000091 | +0.000093 | +0.000006 | +0.000037 (40.5%) | **0.0600** | +0.000014 | -0.000043 | +0.01152 |
 | `c3_fix_p64` | 64 | -0.000096 | +0.000064 | +0.000035 | +0.000018 (19.0%) | **0.3539** | +0.000012 | -0.000017 | +0.00897 |
-| **`c3_fix -> ∞`** | ∞ | **-0.000100** | **+0.000035** | **+0.000064** | **-0.000000** | **0.6463** | +0.000010 | +0.000010 | — |
+| **`c3_fix -> ∞` (`dx=0.125`)** | ∞ | **-0.000100** | **+0.000035** | **+0.000064** | **-0.000000** | **0.6463** | +0.000010 | +0.000010 | — |
 | `c7_fix` | 32 | -0.000103 | +0.000011 | +0.000120 | +0.000038 (36.7%) | **0.9185** | -0.000004 | +0.000085 | +0.00636 |
 | `c7_fix_p64` | 64 | -0.000104 | +0.000043 | +0.000073 | +0.000018 (17.3%) | **0.6299** | -0.000001 | +0.000050 | +0.00663 |
-| **`c7_fix -> ∞`** | ∞ | **-0.000105** | **+0.000075** | **+0.000026** | **-0.000002** | **0.2592** | +0.000001 | +0.000016 | — |
+| **`c7_fix -> ∞` (`dx=0.125`)** | ∞ | **-0.000105** | **+0.000075** | **+0.000026** | **-0.000002** | **0.2592** | +0.000001 | +0.000016 | — |
 
-Notice that `c0_fix -> ∞` (`0.7266`) and `c4_fix -> ∞` (`0.2041`) agree tightly with both the 512-run archive `1/ppc -> 0` extrapolations (`0.6936` and `0.2080`) **and** the paired `pert = 0` Harris subtraction (`c0_fix - h0_t02_fix_p32`: `0.6949`; `c4_fix - h0_t50_fix_p32`: `0.1969`). Remarkably, **virtually all apparent `work_epar_e` at `g = 0` is `O(1/ppc)` noise** (`-6.8e-5 -> -4.4e-5 -> -2.2e-5 -> -1.2e-5` in `c0_fix`; `+9.8e-5 -> +5.3e-5 -> +2.6e-5 -> +1.3e-5` in `c4_fix`).
+Notice that at fixed `dx = 0.125`, the `c0_fix -> ∞` (`0.7266`) and `c4_fix -> ∞` (`0.2041`) extrapolations agree tightly with both the 512-run archive `dx = 0.125` `1/ppc -> 0` extrapolations (`0.6936` and `0.2080`) **and** the paired `pert = 0` Harris subtraction (`c0_fix - h0_t02_fix_p32`: `0.6949`; `c4_fix - h0_t50_fix_p32`: `0.1969`). At fixed `dx = 0.125`, **virtually all apparent `work_epar_e` at `g = 0` is `O(1/ppc)` noise** (`-6.8e-5 -> -4.4e-5 -> -2.2e-5 -> -1.2e-5` in `c0_fix`; `+9.8e-5 -> +5.3e-5 -> +2.6e-5 -> +1.3e-5` in `c4_fix`).
 
 ### Key Physical & Resolution Controls (`all fix = 1`)
 
@@ -178,12 +181,31 @@ Notice that `c0_fix -> ∞` (`0.7266`) and `c4_fix -> ∞` (`0.2041`) agree tigh
 | `dx0625_t02_p16` | `dx=0.0625, dt=0.02, ppc=16, t=100` | -0.000312 | +0.000157 | +0.000148 | +0.000010 (**3.1%**) | 0.4851 | +0.00961 |
 | `dx0625_t50_p16` | `dx=0.0625, dt=0.02, ppc=16, t=100` | -0.000335 | +0.000191 | +0.000161 | +0.000023 (**6.9%**) | 0.4572 | +0.00382 |
 
-Key takeaways:
-1. Halving `dx` (`0.125 -> 0.0625`) cuts `dEtot/|dEb|` by **`4.9×–5.7×`** even at `ppc = 16` (`17.8% -> 3.1%` at `tau=0.2`, `34.1% -> 6.9%` at `tau=5.0`), directly confirming finite-grid Debye aliasing (Langdon 1970).
-2. In `Ly = 16` (`beta_lobe ≈ 0.053`, `t_end = 200`), `1/ppc -> 0` yields `dKe/dK_inf =` **`0.6606`** (`tau=0.2`) and **`0.2137`** (`tau=5.0`), with `tau = 1.0` (`ppc=32`) near `0.4545` — **still dominated by pre-existing Harris-sheet plasma (`dK_up0` is `< 2%` of total `dK`!)**, rather than reaching the `~1:4` exhaust heating ratio of cold-inflow magnetospheric/macroscale reconnection (`Delta T_e ≈ 0.017 m_i V_Ar^2` observed, Phan et al. 2013; `Delta T_e ≈ 0.033 m_i c_Ar^2` simulated, Shay et al. 2014; `Delta T_i ≈ 0.13 m_i V_AL,asym^2`, Phan et al. 2014; Haggerty et al. 2015; Yin et al. 2024, 2025).
-3. **Exact 5-region mutually exclusive and exhaustive Boris work budget** (`max_reg_sum_err <= 5.58e-18`):
+### Same-End-Time (`t = 100.00`) Finer-Grid (`dx = 0.0625`) Comparison
 
-| Run | Species | `work_exact` | `diff_X` (%) | `island_O` (%) | `exhaust` (%) | `sep` (%) | `upstream` (%) | Inner `EDR` |
+Exact snapshot comparison at `t = 100.00` (`snap[24]` for `dx = 0.125, dt = 0.04`; `snap[32]` for `dx = 0.0625, dt = 0.02`; zero interpolation). Note that `dx = 0.0625, ppc = 16` uses `N/A = ppc/dx^2 = 4096` particles per unit area — **identical to `dx = 0.125, ppc = 64`**, not `ppc = 16` (`N/A = 1024`) — while still leaving `dx/lambda_De,up = 3.61` (`tau = 0.2`) and `8.07` (`tau = 5.0`), both `> 1`.
+
+| Run | `dx` | `dt` | `ppc` | `N/A` | `dx/lamDe,up` | `dEb` | `dEtot` (`%|dEb|`) | `dKe/dK` | `work_epar (i, e)` |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `c0_fix_p16` | 0.1250 | 0.04 | 16 | 1024 | 7.22 | -0.000313 | +0.0000511 (16.34%) | 0.4874 | (+6.1e-5, -5.6e-5) |
+| `c0_fix_p64` | 0.1250 | 0.04 | 64 | 4096 | 7.22 | -0.000280 | +0.0000124 (4.43%) | **0.6331** | (+3.6e-5, -2.3e-5) |
+| `dx0625_t02_p16` | 0.0625 | 0.02 | 16 | 4096 | 3.61 | -0.000312 | +0.0000097 (**3.10%**) | **0.4851** | (+5.6e-5, -6.5e-5) |
+| `c4_fix_p16` | 0.1250 | 0.04 | 16 | 1024 | 16.14 | -0.000316 | +0.0000885 (28.02%) | 0.5232 | (-2.3e-5, +7.3e-5) |
+| `c4_fix_p64` | 0.1250 | 0.04 | 64 | 4096 | 16.14 | -0.000321 | +0.0000228 (7.10%) | **0.2877** | (-0.1e-5, +1.7e-5) |
+| `dx0625_t50_p16` | 0.0625 | 0.02 | 16 | 4096 | 8.07 | -0.000335 | +0.0000232 (**6.93%**) | **0.4572** | (-3.2e-5, +4.8e-5) |
+
+Key takeaways (replacing our earlier mismatched-time `4.9×–5.7×` comparison, which had compared `dx = 0.125` at `t = 133.32` with `dx = 0.0625` at `t = 100.00`):
+1. **Energy drift at the same end time `t = 100.00`:** Relative to `dx = 0.125, ppc = 16` (`N/A = 1024`), `dx = 0.0625, ppc = 16` (`N/A = 4096`) lowers `dEtot` by **`5.29×`** at `tau = 0.2` (`+5.11e-5 -> +9.66e-6`, `16.34% -> 3.10%` of `|dEb|`, **`5.28×`** in fraction) and by **`3.81×`** at `tau = 5.0` (`+8.85e-5 -> +2.32e-5`, `28.02% -> 6.93%`, **`4.04×`** in fraction). However, relative to **`dx = 0.125, ppc = 64` at the same particle density per unit area (`N/A = 4096`)**, `dEtot` drops only **`1.28×`** at `tau = 0.2` (`+1.24e-5 -> +9.66e-6`, `4.43% -> 3.10%`, `1.43×` in fraction) and is virtually **unchanged** at `tau = 5.0` (`+2.28e-5 -> +2.32e-5`, **`0.98×`**; `7.10% -> 6.93%`, `1.02×` in fraction). Thus, most of the drift reduction relative to `dx = 0.125, ppc = 16` comes from the `4×` higher particle count per unit area rather than resolving Debye aliasing alone (especially at `tau = 5.0`, where `dx/lambda_De,up = 8.07` remains strongly under-resolved; Langdon 1970).
+2. **Electron share `dKe/dK` at `dx = 0.0625, ppc = 16` is *not* close to the same-`N/A` `dx = 0.125, ppc = 64` values:** At `t = 100.00`, `dx0625_t02_p16` gives **`0.4851`** vs **`0.6331`** (`c0_fix_p64`, difference `-0.1480`) and `dx0625_t50_p16` gives **`0.4572`** vs **`0.2877`** (`c4_fix_p64`, difference `+0.1695`). Instead, both finer-grid `ppc = 16` shares sit close to the coarse-grid **`ppc = 16`** values at `t = 100.00` (`0.4874` in `c0_fix_p16`, `0.5232` in `c4_fix_p16`) and exhibit similarly elevated hot-to-cold `work_epar` (`+5.6e-5, -6.5e-5` vs `+6.1e-5, -5.6e-5` at `tau = 0.2`; `-3.2e-5, +4.8e-5` vs `-2.3e-5, +7.3e-5` at `tau = 5.0`). A multi-`ppc` scan at `dx = 0.0625` (and finer `dx` resolving `lambda_De,up`) would be required before treating any `1/ppc -> 0` extrapolation as grid-and-`ppc`-converged.
+3. In `Ly = 16` (`beta_lobe ≈ 0.053`, `t_end = 200`), linear `1/ppc -> 0` extrapolation at fixed `dx = 0.125` yields `dKe/dK_inf =` **`0.6606`** (`tau=0.2`) and **`0.2137`** (`tau=5.0`), with `tau = 1.0` (`ppc=32`) near `0.4545` — still far from a universal `~1:4` cold-inflow exhaust heating ratio (`Delta T_e ≈ 0.017 m_i V_Ar^2` observed, Phan et al. 2013; `Delta T_e ≈ 0.033 m_i c_Ar^2` simulated, Shay et al. 2014; `Delta T_i ≈ 0.13 m_i V_AL,asym^2`, Phan et al. 2014; Haggerty et al. 2015; Yin et al. 2024, 2025). Combined lobe-origin share `dK_up0/dK` across the 5 `Ly = 16, g = 0` runs spans **`-0.53%` (`ly16_g00_t50_p64`) to `+2.36%` (`ly16_g00_t02_p32`)** (not uniformly `< 2%`), while across all 29 `g = 0` reconnection controls it reaches **`+12.68%` (`mi100_t02_p32`)** and **`+10.85%` (`lx32_t02_p32`)** (details below).
+4. **Exact 5-region fixed-rectangle Boris work budget** (`max_reg_sum_err <= 5.58e-18`): Function `classify_region` in `data/solve_fixed.cpp.gz` (lines 168–181) partitions the box into **five fixed axis-aligned rectangles** — *not* contours of the magnetic flux function `psi(x, y, t)` — using periodic distances `dy = min(pdist(y, 0.25 Ly, Ly), pdist(y, 0.75 Ly, Ly))`, `dxX = pdist(x, 0.5 Lx, Lx)`, and `dxO = pdist(x, 0.0, Lx)` from both Harris sheets:
+   - `diff_X` (index 0): `dxX <= min(1.5, Lx/6)` and `dy <= 0.75` (inner `EDR` subset: `dxX <= 0.5, dy <= 0.4`);
+   - `island_O` (index 1): `dxO <= min(2.5, Lx/5)` and `dy <= 1.25` (excluding `diff_X`);
+   - `exhaust` (index 2): `dy <= 1.0` (excluding `diff_X`, `island_O`);
+   - **`outer_strip`** (index 3, formerly mislabeled `'sep'` in the immutable `data/solve_fixed.cpp.gz` line 179 comment): `1.0 < dy <= 1.6` for `dxO > min(2.5, Lx/5)` and `1.25 < dy <= 1.6` for `dxO <= min(2.5, Lx/5)`. Direct integration of the initial-field flux function `psi(x, y)` (verified to `|dpsi/dy - B_x| = 1.57e-12`, `|-dpsi/dx - B_y| = 1.97e-13`) shows the separatrix passing through the X-point reaches a maximum height at the O-point of only **`0.830 d_i`** (`Lx=16, Ly=8, e=1.15, pert_mode=0`), **`0.770 d_i`** (`Lx=16, Ly=8, e=1.00, pert_mode=0`), **`0.796 d_i`** (`Lx=16, Ly=16, e=1.00, pert_mode=0`), and **`0.532 d_i`** (`Lx=32, Ly=8, e=1.00, pert_mode=1`). Because the initial separatrix lies **entirely outside** the `1.0 < dy <= 1.6 d_i` strip, index 3 is renamed `outer_strip` here and in `README.md`, `log.md`, `summary.json`, and the issue, and all interpretation of it as a separatrix contribution is dropped. (`data/solve_fixed.cpp.gz` is kept unmodified for SHA-256 continuity, and `data/controls.json.gz` stores only numeric `work_reg[0..4]`.)
+   - `upstream` (index 4): `dy > y_up_cut = 1.6 d_i` (also the `t = 0` boundary between `up0` and `sh0` particles).
+
+| Run | Species | `work_exact` | `diff_X` (%) | `island_O` (%) | `exhaust` (%) | `outer_strip` (%) | `upstream` (%) | Inner `EDR` |
 |---|---|---:|---:|---:|---:|---:|---:|---:|
 | `c0_fix_p128` | ions | +0.000095 | +2.4e-5 (25.5%) | +1.5e-5 (16.3%) | +5.0e-5 (52.4%) | +5e-6 (5.0%) | +1e-6 (0.9%) | +6e-6 |
 | `c0_fix_p128` | electrons | +0.000213 | +6.8e-5 (32.1%) | +2.3e-5 (10.8%) | +1.01e-4 (47.3%) | +1.7e-5 (7.9%) | +4e-6 (1.9%) | +2.1e-5 |
@@ -194,7 +216,16 @@ Key takeaways:
 | `ly16_g00_t50_p64` | ions | +0.000252 | +9.6e-5 (38.3%) | +1.2e-5 (4.7%) | +1.29e-4 (51.2%) | +1.0e-5 (4.1%) | +4e-6 (1.7%) | +2.4e-5 |
 | `ly16_g00_t50_p64` | electrons | +0.000115 | +4.3e-5 (37.1%) | +1.6e-5 (14.0%) | +3.9e-5 (34.3%) | +8e-6 (6.8%) | +9e-6 (7.8%) | +1.5e-5 |
 
-At `g = 0`, **`71–92%` of total heating occurs in the exhaust and X-line regions**, while inner EDR accounts for `4–16%`. At strong guide field `g = 1.50`, the hotter species experiences persistent negative work (cooling) inside the dense `n = 3` O-point island (`O_e = -7.7e-5` in `c3_fix_p64` and `-1.02e-4` in `ly16_g15_t02_p32`; `O_i = -6.8e-5` in `c7_fix_p64` and `-7.4e-5` in `ly16_g15_t50_p32`), compounding the `O(1/ppc)` inversion.
+Exact **`g = 0` reconnection-control ranges** (replacing the earlier erroneous "`71–92%`" and "`< 2%`" headlines). There are **29 `g = 0` reconnection controls** (`guide = 0, pert > 0, uniform = 0`: `c0_e1`, `c0_e1_jp`, `c0_e1_jp_mj`, `c0_fix`, `c0_fix_p16`, `c0_fix_p64`, `c0_fix_p128`, `c4_e1_jp`, `c4_e1_jp_mj`, `c4_fix`, `c4_fix_p16`, `c4_fix_p64`, `c4_fix_p128`, `compat_c0`, `compat_c4`, `dx0625_t02_p16`, `dx0625_t50_p16`, `eq_g00_p32`, `lx32_t02_p32`, `lx32_t50_p32`, `ly16_g00_t02_p32`, `ly16_g00_t02_p64`, `ly16_g00_t10_p32`, `ly16_g00_t50_p32`, `ly16_g00_t50_p64`, `mi100_t02_p32`, `mi100_t50_p32`, `t210_t02_p32`, `t210_t50_p32`; the other 12 `g = 0` runs are 6 `pert = 0` Harris baselines and 6 `uniform = 1` runs, and 13 runs have `g > 0`):
+- **`exhaust + diff_X` (fixed rectangles):**
+  - *4 table runs* (`c0_fix_p128`, `c4_fix_p128`, `ly16_g00_t02_p64`, `ly16_g00_t50_p64`): per-species **`71.4%` (`ly16_g00_t50_p64` e) to `100.9%` (`ly16_g00_t02_p64` e)** (exceeding 100% because `island_O` is `-8.8%`); combined (`i+e`) **`78.9%` (`c0_fix_p128`) to `96.6%` (`ly16_g00_t02_p64`)**.
+  - *All 29 `g = 0` reconnection controls*: per-species **`17.0%` (`lx32_t02_p32` e) to `116.8%` (`lx32_t50_p32` i)** (ions `69.4%` [`dx0625_t02_p16`] to `116.8%` [`lx32_t50_p32`]; electrons `17.0%` [`lx32_t02_p32`] to `100.9%` [`ly16_g00_t02_p64`]); combined (`i+e`) **`54.7%` (`lx32_t02_p32`) to `96.6%` (`ly16_g00_t02_p64`)**. (16 baseline-geometry runs `Lx=16, Ly=8, m_i/m_e=25, t_end=133.32`: per-species `53.7%` [`c4_fix_p16` e] to `99.3%` [`c4_fix_p16` i]; combined `72.6%` [`c4_fix_p16`] to `79.7%` [`c4_fix_p128`].)
+- **Inner `EDR` subset:** `4.5%` (`c4_fix_p128` i) to `15.7%` (`ly16_g00_t02_p64` e) in the 4 table runs (combined `5.1%–13.7%`); **`0.7%` (`lx32_t50_p32` e) to `15.7%` (`ly16_g00_t02_p64` e)** across all 29 `g = 0` reconnection controls (combined `0.8%–13.7%`).
+- **`tau = 5.0` electron `exhaust + diff_X` rises monotonically with `ppc` (not plateaued):** **`53.7%` (`c4_fix_p16`) -> `58.5%` (`c4_fix`, `ppc=32`) -> `64.7%` (`c4_fix_p64`) -> `71.7%` (`c4_fix_p128`)** (while `island_O`, `outer_strip`, and `upstream` shrink from `25.4% -> 18.5%`, `13.9% -> 7.1%`, and `7.0% -> 2.7%`, and ion `exhaust + diff_X` decreases from `99.3% -> 89.5% -> 83.9% -> 82.5%`). Likewise, `ly16_g00_t50` electrons rise from `63.8%` (`ppc=32`) to `71.4%` (`ppc=64`).
+- **Lobe-origin share `dK_up0 / dK` (`== work_up0 / work_exact`):**
+  - *All 29 `g = 0` reconnection controls*: combined (`i+e`) spans **`-4.46%` (`c4_fix_p128`) to `+12.68%` (`mi100_t02_p32`)** (with **`lx32_t02_p32` at `+10.85%`**, `c0_fix_p16` `+6.36%`, `t210_t02_p32` `+4.08%`, `c0_fix` `+2.91%`, `c0_e1_jp_mj` `+2.42%`, `ly16_g00_t02_p32` `+2.36%`); per-species spans **`-30.34%` (`lx32_t50_p32` i) to `+24.04%` (`lx32_t02_p32` e)** (`mi100_t02_p32` e: `+20.90%`).
+  - *5 `Ly = 16, g = 0` runs*: combined `-0.53%` (`ly16_g00_t50_p64`) to `+2.36%` (`ly16_g00_t02_p32`). *4 high-`ppc` table runs*: combined `-4.46%` (`c4_fix_p128`) to `+0.02%` (`ly16_g00_t02_p64`).
+- **Strong guide field (`g = 1.50`):** The hotter species experiences persistent negative work (cooling) inside the dense `n = 3` O-point rectangle (`O_e = -7.7e-5` in `c3_fix_p64` and `-1.02e-4` in `ly16_g15_t02_p32`; `O_i = -6.8e-5` in `c7_fix_p64` and `-7.4e-5` in `ly16_g15_t50_p32`), compounding the `O(1/ppc)` inversion.
 
 ---
 
@@ -203,6 +234,7 @@ At `g = 0`, **`71–92%` of total heating occurs in the exhaust and X-line regio
 This submission is strictly a **partial result** (audit, solver fixes, and 2D reduced-parameter characterization):
 - **Not solar-flare realistic:** `m_i/m_e = 25` (`100` in one control) vs proton `1836`; `v_A/c = 0.119` vs coronal `~0.003–0.03`; `Lx = 16–32 d_i` vs macroscale `~10^6–10^7 d_i`; strictly 2D (`nz = 1`), lacking 3D kink/turbulence transport (Dahlin et al. 2017; Li et al. 2019; Zhang et al. 2021).
 - **No nonthermal flare power-law budget:** No extended nonthermal electron or proton power-law spectrum forms; all hot-species spectra are Maxwell-Boltzmann and the apparent `c=4` electron tail vanishes with `ppc`.
+- **No flux-surface-tracked region budget or `dx = 0.0625` `ppc` scan:** The `classify_region` budget uses five fixed axis-aligned rectangles (not contours of `psi(x, y, t)`), and no `ppc` scan was run at `dx = 0.0625` (where `dx/lambda_De,up = 3.61` and `8.07` remain `> 1`), so `1/ppc -> 0` values are fixed-`dx = 0.125` extrapolations rather than grid-and-`ppc`-converged results.
 - **No radiation, escape, Coulomb collisions, X-ray, gamma-ray, or coronal spectroscopy modeling** (cf. Emslie et al. 2012; Russell et al. 2025; To & Russell 2026; Allred et al. 2026).
 
 ---

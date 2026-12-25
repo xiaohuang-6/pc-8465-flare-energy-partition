@@ -13,7 +13,11 @@ Re-verifies:
   5. All 54 patched/diagnostic control runs (exact midpoint Boris work <= 1e-20,
      par+perp split <= 1e-20, 5-region exact sum <= 1e-17, compat_c3/c7 exact match,
      compat_c0/c4 early match, 4-pt ppc=16..128 convergence, Ly=16, c4 tail vanishing).
-  6. 14/14 in-memory fail-closed tamper tests.
+  6. Revision-1 consistency checks: fixed-rectangle region names (`outer_strip`, legacy `'sep'`),
+     analytic initial-field separatrix height (`<= 0.830 d_i < 1.0 d_i`), exact 29-run g=0
+     reconnection ranges and tau=5 electron ppc=16..128 rise, and exact t=100.00 dx=0.0625 vs
+     dx=0.125 comparison.
+  7. 17/17 in-memory fail-closed tamper tests.
 """
 
 import copy
@@ -318,6 +322,121 @@ def verify_controls(ctrl, shards, summary):
     return {"max_work_err": max_we, "max_split_err": max_se, "max_reg_err": max_re, "compat": compat_max}
 
 
+def max_initial_sep_dy(Lx, Ly, delta, pert, e_fac, pert_mode=0):
+    B0 = 0.12
+    kx = 2.0 * math.pi / Lx
+    ky = 2.0 * math.pi / Ly
+    p_bx, p_by = (pert, pert * (kx / ky)) if pert_mode == 1 else (pert * (ky / kx), pert)
+
+    def psi(x, y):
+        y0 = 0.25 * Ly
+        N = 4000
+        h = (y - y0) / N
+        s = sum(
+            (1 if i in (0, N) else (4 if i % 2 else 2)) * math.tanh(math.cos(ky * (y0 + i * h)) / (ky * delta))
+            for i in range(N + 1)
+        ) * h / 3.0
+        return B0 * (s + (p_bx * e_fac / ky) * math.cos(kx * x) * math.sin(ky * y))
+
+    pX = psi(0.5 * Lx, 0.25 * Ly)
+    lo, hi = 0.25 * Ly, 0.5 * Ly
+    for _ in range(80):
+        mid = 0.5 * (lo + hi)
+        if psi(0.0, mid) > pX:
+            lo = mid
+        else:
+            hi = mid
+    return 0.5 * (lo + hi) - 0.25 * Ly
+
+
+def verify_revision1_checks(ctrl, summary):
+    # 1. Fixed-rectangle region names & initial-field separatrix height
+    if summary.get("region_names") != ["diff_X", "island_O", "exhaust", "outer_strip", "upstream"]:
+        fail(f"unexpected region_names: {summary.get('region_names')}")
+    sep_map = summary["region_geometry"]["max_initial_separatrix_dy"]
+    expected_seps = {
+        "orig_Lx16_Ly8_e115_pm0": max_initial_sep_dy(16.0, 8.0, 0.65, 0.08, 1.15, 0),
+        "fix_Lx16_Ly8_e100_pm0": max_initial_sep_dy(16.0, 8.0, 0.65, 0.08, 1.00, 0),
+        "fix_Lx16_Ly16_e100_pm0": max_initial_sep_dy(16.0, 16.0, 0.65, 0.08, 1.00, 0),
+        "fix_Lx32_Ly8_e100_pm1": max_initial_sep_dy(32.0, 8.0, 0.65, 0.08, 1.00, 1),
+    }
+    for k, val in expected_seps.items():
+        if abs(sep_map[k] - val) > 1e-6:
+            fail(f"separatrix height mismatch for {k}: {sep_map[k]} vs {val}")
+        if val >= 1.0:
+            fail(f"initial separatrix for {k} enters outer_strip (dy >= 1.0): {val}")
+
+    # 2. All 29 g=0 reconnection controls exact ranges & tau=5 electron ppc rise
+    g0_rec = sorted(nm for nm, v in ctrl.items() if v["cfg"]["guide"] == 0 and v["cfg"]["pert"] > 0 and v["cfg"]["uniform"] == 0)
+    if len(g0_rec) != 29 or summary["g0_reconnection_summary"]["count"] != 29:
+        fail(f"expected 29 g=0 reconnection controls, got {len(g0_rec)}")
+    if summary["g0_reconnection_summary"]["runs"] != g0_rec:
+        fail("g0_reconnection_summary run list mismatch")
+
+    exX_sp = []
+    up0_comb = []
+    for nm in g0_rec:
+        s1 = ctrl[nm]["series"][-1]
+        wi, we = s1["species"][0], s1["species"][1]
+        exX_sp.append(((wi["work_reg"][0] + wi["work_reg"][2]) / wi["work_exact"], f"{nm}:i"))
+        exX_sp.append(((we["work_reg"][0] + we["work_reg"][2]) / we["work_exact"], f"{nm}:e"))
+        up0_comb.append(((wi["dK_up0"] + we["dK_up0"]) / (wi["dK_up0"] + wi["dK_sh0"] + we["dK_up0"] + we["dK_sh0"]), nm))
+
+    g0s = summary["g0_reconnection_summary"]["all_29"]
+    mn_ex, mx_ex = min(exX_sp), max(exX_sp)
+    mn_up, mx_up = min(up0_comb), max(up0_comb)
+    if abs(g0s["exX_species"]["min"] - mn_ex[0]) > 1e-10 or g0s["exX_species"]["min_run"] != mn_ex[1]:
+        fail("g0 all_29 exX_species min mismatch")
+    if abs(g0s["exX_species"]["max"] - mx_ex[0]) > 1e-10 or g0s["exX_species"]["max_run"] != mx_ex[1]:
+        fail("g0 all_29 exX_species max mismatch")
+    if abs(g0s["dK_up0_over_dK_combined"]["min"] - mn_up[0]) > 1e-10 or g0s["dK_up0_over_dK_combined"]["min_run"] != mn_up[1]:
+        fail("g0 all_29 dK_up0 min mismatch")
+    if abs(g0s["dK_up0_over_dK_combined"]["max"] - mx_up[0]) > 1e-10 or g0s["dK_up0_over_dK_combined"]["max_run"] != mx_up[1]:
+        fail("g0 all_29 dK_up0 max mismatch")
+
+    c4_e_seq = []
+    for ppc_k, nm in (("16", "c4_fix_p16"), ("32", "c4_fix"), ("64", "c4_fix_p64"), ("128", "c4_fix_p128")):
+        we = ctrl[nm]["series"][-1]["species"][1]
+        val = (we["work_reg"][0] + we["work_reg"][2]) / we["work_exact"]
+        if abs(summary["g0_reconnection_summary"]["c4_fix_e_exX_by_ppc"][ppc_k] - val) > 1e-10:
+            fail(f"c4_fix_e_exX_by_ppc[{ppc_k}] mismatch")
+        c4_e_seq.append(val)
+    if not all(c4_e_seq[i] < c4_e_seq[i + 1] for i in range(3)):
+        fail(f"expected monotonic tau=5 electron exX rise with ppc, got {c4_e_seq}")
+
+    # 3. Same-end-time t=100.00 dx=0.0625 vs dx=0.125 comparison
+    t100 = summary["dx0625_vs_dx0125_t100"]
+    if t100["common_t"] != 100.0:
+        fail("dx0625_vs_dx0125_t100 common_t must be 100.0")
+    for nm, rec in t100["runs"].items():
+        v = ctrl[nm]
+        s0 = v["series"][0]
+        s = min(v["series"], key=lambda x: abs(x["t"] - 100.0))
+        if abs(s["t"] - 100.0) > 1e-9:
+            fail(f"missing exact t=100.0 snapshot for {nm}: {s['t']}")
+        dEb = s["Eb"] - s0["Eb"]
+        dKi = s["species"][0]["kinetic"] - s0["species"][0]["kinetic"]
+        dKe = s["species"][1]["kinetic"] - s0["species"][1]["kinetic"]
+        dEt = s["Etot"] - s0["Etot"]
+        if abs(rec["dEtot"] - dEt) > 1e-12 or abs(rec["dKe_over_dK"] - dKe / (dKi + dKe)) > 1e-10:
+            fail(f"t=100.00 summary mismatch for {nm}")
+        if abs(rec["dEtot_over_abs_dEb"] - dEt / abs(dEb)) > 1e-10:
+            fail(f"t=100.00 dEtot/|dEb| mismatch for {nm}")
+
+    r = t100["ratios"]
+    tr = t100["runs"]
+    if abs(r["tau02_same_ppc16_dEtot"] - tr["c0_fix_p16"]["dEtot"] / tr["dx0625_t02_p16"]["dEtot"]) > 1e-10:
+        fail("tau02_same_ppc16_dEtot ratio mismatch")
+    if abs(r["tau50_same_ppc16_dEtot"] - tr["c4_fix_p16"]["dEtot"] / tr["dx0625_t50_p16"]["dEtot"]) > 1e-10:
+        fail("tau50_same_ppc16_dEtot ratio mismatch")
+    if abs(r["tau02_same_NA4096_dEtot"] - tr["c0_fix_p64"]["dEtot"] / tr["dx0625_t02_p16"]["dEtot"]) > 1e-10:
+        fail("tau02_same_NA4096_dEtot ratio mismatch")
+    if abs(r["tau50_same_NA4096_dEtot"] - tr["c4_fix_p64"]["dEtot"] / tr["dx0625_t50_p16"]["dEtot"]) > 1e-10:
+        fail("tau50_same_NA4096_dEtot ratio mismatch")
+
+    return {"sep_max": expected_seps, "exX_min": mn_ex, "exX_max": mx_ex, "up0_min": mn_up, "up0_max": mx_up, "c4_e_seq": c4_e_seq, "t100": t100}
+
+
 def run_tamper_tests(dm, raw_blobs, gz_blobs, shards, ctrl, summary):
     def expect_reject(name, fn):
         try:
@@ -412,6 +531,24 @@ def run_tamper_tests(dm, raw_blobs, gz_blobs, shards, ctrl, summary):
         verify_controls(c, shards, summary)
     results.append(expect_reject("control_compat_c3_mismatch", t14))
 
+    def t15():
+        sm = copy.deepcopy(summary)
+        sm["region_geometry"]["max_initial_separatrix_dy"]["orig_Lx16_Ly8_e115_pm0"] = 1.15
+        verify_revision1_checks(ctrl, sm)
+    results.append(expect_reject("summary_sep_height_tamper", t15))
+
+    def t16():
+        sm = copy.deepcopy(summary)
+        sm["g0_reconnection_summary"]["all_29"]["exX_species"]["max"] = 0.92
+        verify_revision1_checks(ctrl, sm)
+    results.append(expect_reject("summary_g0_exX_range_tamper", t16))
+
+    def t17():
+        sm = copy.deepcopy(summary)
+        sm["dx0625_vs_dx0125_t100"]["runs"]["dx0625_t02_p16"]["dKe_over_dK"] = 0.6331
+        verify_revision1_checks(ctrl, sm)
+    results.append(expect_reject("summary_t100_dx0625_tamper", t17))
+
     return results
 
 
@@ -430,6 +567,7 @@ def main():
     ctrl = json.loads(raw_blobs["controls.json.gz"])
     arch_info = verify_archive(shards, summary)
     ctrl_info = verify_controls(ctrl, shards, summary)
+    rev1_info = verify_revision1_checks(ctrl, summary)
 
     t02 = analytic_tail0_nr(0.2)
     t50 = analytic_tail0_nr(5.0)
@@ -476,10 +614,35 @@ def main():
     for line in arch_info["strata_lines"]:
         print(line)
     ec = summary["controls_extrap_1_over_ppc"]
-    print("controls_1_over_ppc_extrap:")
+    print("controls_1_over_ppc_extrap_fixed_dx0125:")
     for k in ("c0_fix_4pt", "c4_fix_4pt", "c3_fix_2pt", "c7_fix_2pt", "ly16_t02_2pt", "ly16_t50_2pt"):
         v = ec[k]
         print(f"  {k}: dEb={v['dEb_inf']:+.6f} dKi={v['dKi_inf']:+.6f} dKe={v['dKe_inf']:+.6f} dEt={v['dEtot_inf']:+.6f} dKe/dK={v['dKe_over_dK_inf']:.4f}")
+    sm_ = rev1_info["sep_max"]
+    print(
+        f"regions_fixed_rect=diff_X,island_O,exhaust,outer_strip,upstream "
+        f"max_init_sep_dy=(orig:{sm_['orig_Lx16_Ly8_e115_pm0']:.3f},fix:{sm_['fix_Lx16_Ly8_e100_pm0']:.3f},"
+        f"ly16:{sm_['fix_Lx16_Ly16_e100_pm0']:.3f},lx32:{sm_['fix_Lx32_Ly8_e100_pm1']:.3f})"
+    )
+    print(
+        f"g0_rec_29: exX_sp=[{100*rev1_info['exX_min'][0]:.1f}%({rev1_info['exX_min'][1]}),"
+        f"{100*rev1_info['exX_max'][0]:.1f}%({rev1_info['exX_max'][1]})] "
+        f"dK_up0=[{100*rev1_info['up0_min'][0]:+.2f}%({rev1_info['up0_min'][1]}),"
+        f"{100*rev1_info['up0_max'][0]:+.2f}%({rev1_info['up0_max'][1]})] "
+        f"c4_e_exX_ppc16..128={[round(100*x,1) for x in rev1_info['c4_e_seq']]}"
+    )
+    tr = rev1_info["t100"]["runs"]
+    rr = rev1_info["t100"]["ratios"]
+    print(
+        f"t100_grid_cmp: t02(dx0625_p16:fe={tr['dx0625_t02_p16']['dKe_over_dK']:.4f},dEt={100*tr['dx0625_t02_p16']['dEtot_over_abs_dEb']:.2f}% "
+        f"vs dx0125_p64:fe={tr['c0_fix_p64']['dKe_over_dK']:.4f},dEt={100*tr['c0_fix_p64']['dEtot_over_abs_dEb']:.2f}% "
+        f"vs dx0125_p16:fe={tr['c0_fix_p16']['dKe_over_dK']:.4f},dEt={100*tr['c0_fix_p16']['dEtot_over_abs_dEb']:.2f}% "
+        f"dEt_rat={rr['tau02_same_ppc16_dEtot']:.2f}x/{rr['tau02_same_NA4096_dEtot']:.2f}x) "
+        f"t50(dx0625_p16:fe={tr['dx0625_t50_p16']['dKe_over_dK']:.4f},dEt={100*tr['dx0625_t50_p16']['dEtot_over_abs_dEb']:.2f}% "
+        f"vs dx0125_p64:fe={tr['c4_fix_p64']['dKe_over_dK']:.4f},dEt={100*tr['c4_fix_p64']['dEtot_over_abs_dEb']:.2f}% "
+        f"vs dx0125_p16:fe={tr['c4_fix_p16']['dKe_over_dK']:.4f},dEt={100*tr['c4_fix_p16']['dEtot_over_abs_dEb']:.2f}% "
+        f"dEt_rat={rr['tau50_same_ppc16_dEtot']:.2f}x/{rr['tau50_same_NA4096_dEtot']:.2f}x)"
+    )
     print(f"tamper_tests={len(tamper_lines)}/{len(tamper_lines)}")
     for line in tamper_lines:
         print(line)

@@ -16,14 +16,17 @@ archive_strata_summary:
   c=5 g=0.25 tau=5.0 ppc16(dEb=-0.000405,dEt=28.2%,fe=0.5388) ppc32(dEb=-0.000408,dEt=14.4%,fe=0.3848) inf(fe=0.1983)
   c=6 g=0.75 tau=5.0 ppc16(dEb=-0.000232,dEt=39.1%,fe=0.8109) ppc32(dEb=-0.000232,dEt=19.5%,fe=0.5689) inf(fe=0.2467)
   c=7 g=1.50 tau=5.0 ppc16(dEb=-0.000122,dEt=62.3%,fe=1.2213) ppc32(dEb=-0.000125,dEt=30.0%,fe=0.8427) inf(fe=0.3086)
-controls_1_over_ppc_extrap:
+controls_1_over_ppc_extrap_fixed_dx0125:
   c0_fix_4pt: dEb=-0.000299 dKi=+0.000082 dKe=+0.000217 dEt=-0.000001 dKe/dK=0.7266
   c4_fix_4pt: dEb=-0.000352 dKi=+0.000281 dKe=+0.000072 dEt=+0.000002 dKe/dK=0.2041
   c3_fix_2pt: dEb=-0.000100 dKi=+0.000035 dKe=+0.000064 dEt=-0.000000 dKe/dK=0.6463
   c7_fix_2pt: dEb=-0.000105 dKi=+0.000075 dKe=+0.000026 dEt=-0.000002 dKe/dK=0.2592
   ly16_t02_2pt: dEb=-0.000566 dKi=+0.000192 dKe=+0.000373 dEt=-0.000001 dKe/dK=0.6606
   ly16_t50_2pt: dEb=-0.000333 dKi=+0.000263 dKe=+0.000072 dEt=+0.000004 dKe/dK=0.2137
-tamper_tests=14/14
+regions_fixed_rect=diff_X,island_O,exhaust,outer_strip,upstream max_init_sep_dy=(orig:0.830,fix:0.770,ly16:0.796,lx32:0.532)
+g0_rec_29: exX_sp=[17.0%(lx32_t02_p32:e),116.8%(lx32_t50_p32:i)] dK_up0=[-4.46%(c4_fix_p128),+12.68%(mi100_t02_p32)] c4_e_exX_ppc16..128=[53.7, 58.5, 64.7, 71.7]
+t100_grid_cmp: t02(dx0625_p16:fe=0.4851,dEt=3.10% vs dx0125_p64:fe=0.6331,dEt=4.43% vs dx0125_p16:fe=0.4874,dEt=16.34% dEt_rat=5.29x/1.28x) t50(dx0625_p16:fe=0.4572,dEt=6.93% vs dx0125_p64:fe=0.2877,dEt=7.10% vs dx0125_p16:fe=0.5232,dEt=28.02% dEt_rat=3.81x/0.98x)
+tamper_tests=17/17
   TAMPER bad_data_manifest_sha256: REJECTED
   TAMPER shard_failed_nonzero: REJECTED
   TAMPER truncated_run_complete_false: REJECTED
@@ -38,3 +41,6 @@ tamper_tests=14/14
   TAMPER control_work_err_violation: REJECTED
   TAMPER control_work_reg_sum_mismatch: REJECTED
   TAMPER control_compat_c3_mismatch: REJECTED
+  TAMPER summary_sep_height_tamper: REJECTED
+  TAMPER summary_g0_exX_range_tamper: REJECTED
+  TAMPER summary_t100_dx0625_tamper: REJECTED
